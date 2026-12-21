@@ -24,16 +24,16 @@ export function You({ dep, snap, actor, refresh }: Props) {
   const address = getAddress(actor.address).toLowerCase();
 
   const mint = () =>
-    task.run("Minting test dollars…", async () => {
-      await send(actor, dep.token, "DemoToken", "mint", [actor.address, toUnits("1000")]);
+    task.run("Minting test dollars…", async (say) => {
+      await send(actor, dep.token, "DemoToken", "mint", [actor.address, toUnits("1000")], say);
       await refresh();
       return "1,000 test dollars added.";
     });
 
   const proveAndLink = () =>
-    link.run("Asking Primus to prove your GitHub profile. This takes about 15 seconds…", async () => {
+    link.run("Asking Primus to prove your GitHub profile. This takes about 15 seconds…", async (say) => {
       const att = await proveLink(login, actor.address);
-      await send(actor, dep.shipped, "Shipped", "link", [att]);
+      await send(actor, dep.shipped, "Shipped", "link", [att], say);
       await refresh();
       return `Linked. Bounties for pull requests by ${login} now pay this wallet. You can remove the address from your bio.`;
     });

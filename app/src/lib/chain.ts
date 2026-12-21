@@ -83,7 +83,14 @@ export async function loadDeployment(): Promise<Deployment | null> {
 }
 
 /** Sends a transaction as `actor` and waits for it. Throws an Error with a plain message. */
-export async function send(actor: Actor, address: Address, contract: keyof typeof abi, functionName: string, args: readonly unknown[] = []) {
+export async function send(
+  actor: Actor,
+  address: Address,
+  contract: keyof typeof abi,
+  functionName: string,
+  args: readonly unknown[] = [],
+  say?: (text: string) => void,
+) {
   try {
     const account = actor.persona ? local[actor.persona] : actor.address;
     const { request } = await pub.simulateContract({
@@ -106,7 +113,9 @@ export async function send(actor: Actor, address: Address, contract: keyof typeo
           nonce: await pub.getTransactionCount({ address: actor.address, blockTag: "pending" }),
           type: "legacy" as const,
         };
+    if (!actor.persona) say?.("Confirm it in your wallet…");
     const hash = await w.writeContract({ ...(request as object), ...extra } as never);
+    say?.("Sent. Waiting for the block…");
     await pub.waitForTransactionReceipt({ hash });
     return hash;
   } catch (e) {
@@ -134,6 +143,8 @@ const MESSAGES: Record<string, string> = {
   BadData: "The proof's data is not in the expected form.",
 };
 
+const WALLET_RPC = `Your wallet could not reach BNB Smart Chain testnet through its own RPC. In the wallet's network settings, set the BNB Smart Chain Testnet RPC to ${RPC} and try again.`;
+
 export function explain(e: unknown): string {
   if (e instanceof BaseError) {
     const rev = e.walk((x) => x instanceof ContractFunctionRevertedError);
@@ -141,7 +152,12 @@ export function explain(e: unknown): string {
       const name = rev.data?.errorName ?? "";
       return MESSAGES[name] ?? (name ? `Refused by the contract: ${name}.` : rev.shortMessage);
     }
-    if (e.message.includes("User rejected") || e.message.includes("User denied")) return "You cancelled it in your wallet.";
+    // Some wallets ship with a free testnet RPC that times out; the wallet then shows an error and the
+    // person can only cancel. Say how to fix it, since nothing reached the chain.
+    if (/RPC Request failed|Request timeout|upgrade to paid plan/i.test(e.message)) return WALLET_RPC;
+    if (e.message.includes("User rejected") || e.message.includes("User denied")) {
+      return LIVE ? `You cancelled it in your wallet. If your wallet showed an RPC error first: ${WALLET_RPC}` : "You cancelled it in your wallet.";
+    }
     if (e.message.includes("insufficient funds")) return "Your wallet needs a little tBNB for gas. The BNB Chain testnet faucet gives it free.";
     if (e.message.includes("fetch") || e.message.includes("HTTP request failed")) {
       return LIVE ? "Could not reach BNB Smart Chain testnet. Try again in a moment." : "The local chain is not running. Start it with the command in the README.";
