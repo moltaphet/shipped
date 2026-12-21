@@ -24,6 +24,18 @@ GitHub's public API through Primus zkTLS, so no platform holds the money or deci
   heavy use could hit that limit.
 - Not audited. Test dollars only.
 
+## On BNB Smart Chain testnet
+
+| Contract | Address |
+|---|---|
+| Shipped | `0x2a5801bb0272aa0233fb9b3138bd8104437a4152` |
+| tUSD (test dollars) | `0xfba5684b88117ed9b01e18f58fcfdb5870d94742` |
+
+Trusts the Primus production attestor `0x5Ed3176045F68617B0958a61ac1868875C98C14d`. The review
+window is 15 minutes on testnet so a whole bounty can be seen through; the design uses days.
+Deployed from a browser wallet with `app/deploy.html` (served by the dev server only), which reads
+the settings back from chain before saving `app/src/deployments/97.json`.
+
 ## Layout
 
 | Path | What |
