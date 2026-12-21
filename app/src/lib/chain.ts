@@ -1,0 +1,154 @@
+// Two modes, chosen at build time:
+//  - local (default): anvil, with its public test keys standing in for wallets. The contract
+//    trusts the real Primus attestor, so claims still need real Primus proofs; only linking a
+//    GitHub account has a local shortcut. Nothing here is safe for real money.
+//  - live (VITE_NETWORK=bsc-testnet): BNB Smart Chain testnet and the visitor's browser wallet.
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  createPublicClient,
+  createWalletClient,
+  custom,
+  formatUnits,
+  http,
+  parseUnits,
+  type Address,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { bscTestnet, foundry } from "viem/chains";
+import abis from "../abi.json";
+
+export const abi = abis as unknown as { Shipped: readonly unknown[]; LocalShipped: readonly unknown[]; DemoToken: readonly unknown[] };
+
+export type Deployment = { chainId: number; token: Address; shipped: Address; block?: number };
+
+export const LIVE = import.meta.env.VITE_NETWORK === "bsc-testnet";
+const CHAIN = LIVE ? bscTestnet : foundry;
+const RPC = import.meta.env.VITE_RPC ?? (LIVE ? "https://bsc-testnet.nodereal.io/v1/e9a36765eb8a40b9bd12e680a1fd2bc5" : "http://127.0.0.1:8546");
+export const EXPLORER = "https://testnet.bscscan.com";
+export const pub = createPublicClient({ chain: CHAIN, transport: http(RPC), batch: LIVE ? { multicall: { wait: 16 } } : undefined });
+
+// anvil accounts 0 and 2; worthless anywhere else
+const KEYS = {
+  funder: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+  developer: "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+} as const satisfies Record<string, Hex>;
+export type Persona = keyof typeof KEYS;
+export const PERSONAS = Object.keys(KEYS) as Persona[];
+const local = Object.fromEntries(Object.entries(KEYS).map(([r, k]) => [r, privateKeyToAccount(k)])) as Record<
+  Persona,
+  ReturnType<typeof privateKeyToAccount>
+>;
+export const localAddress = (p: Persona) => local[p].address;
+
+type Eip1193 = { request(a: { method: string; params?: unknown[] }): Promise<unknown>; on?(e: string, f: () => void): void };
+const injected = () => (globalThis as { ethereum?: Eip1193 }).ethereum;
+
+/** Who is acting: a local persona, or (live) the connected wallet. */
+export type Actor = { address: Address; persona?: Persona };
+
+/** Live only: asks the browser wallet for an account on BSC testnet. */
+export async function connect(): Promise<Address> {
+  const eth = injected();
+  if (!eth) throw new Error("No browser wallet found. Install one, such as MetaMask or Rabby, and reload.");
+  const [a] = (await eth.request({ method: "eth_requestAccounts" })) as Address[];
+  try {
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] });
+  } catch (e) {
+    if ((e as { code?: number }).code !== 4902) throw new Error("Switch your wallet to BNB Smart Chain testnet and try again.");
+    await eth.request({
+      method: "wallet_addEthereumChain",
+      params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, rpcUrls: [RPC], blockExplorerUrls: [EXPLORER] }],
+    });
+  }
+  eth.on?.("accountsChanged", () => location.reload());
+  eth.on?.("chainChanged", () => location.reload());
+  return a;
+}
+
+const deployments = import.meta.glob<{ default: Deployment }>("../deployments/*.json", { eager: true });
+
+export async function loadDeployment(): Promise<Deployment | null> {
+  try {
+    if (LIVE) return deployments["../deployments/97.json"]?.default ?? null;
+    const r = await fetch("/deployment.json", { cache: "no-store" });
+    if (!r.ok) return null;
+    const d = (await r.json()) as Deployment;
+    const code = await pub.getCode({ address: d.shipped });
+    return code && code !== "0x" ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends a transaction as `actor` and waits for it. Throws an Error with a plain message. */
+export async function send(actor: Actor, address: Address, contract: keyof typeof abi, functionName: string, args: readonly unknown[] = []) {
+  try {
+    const account = actor.persona ? local[actor.persona] : actor.address;
+    const { request } = await pub.simulateContract({
+      account,
+      address,
+      abi: abi[contract] as never,
+      functionName: functionName as never,
+      args: args as never,
+    });
+    const w = actor.persona
+      ? createWalletClient({ account: local[actor.persona], chain: CHAIN, transport: http(RPC) })
+      : createWalletClient({ account: actor.address, chain: CHAIN, transport: custom(injected()!) });
+    const hash = await w.writeContract(request as never);
+    await pub.waitForTransactionReceipt({ hash });
+    return hash;
+  } catch (e) {
+    throw new Error(explain(e));
+  }
+}
+
+const MESSAGES: Record<string, string> = {
+  Bad: "The contract refused these values.",
+  WrongState: "That step is not available for this bounty right now.",
+  NotFunder: "Only the person who posted the bounty can do that.",
+  TooEarly: "Too early: the review window or deadline has not passed yet.",
+  TooLate: "The window for this step has closed.",
+  NotRecipient: "This proof was made for a different wallet.",
+  NotInBio: "Your wallet address is not in that GitHub bio yet. Add it, save, and prove again.",
+  StaleLink: "This proof is too old or older than your current link. Make a new one.",
+  NotLinked: "The pull request's author has not linked a wallet yet.",
+  NotMerged: "That pull request is not merged.",
+  WrongRepo: "That pull request is in a different repository.",
+  WrongBranch: "That pull request was merged into a different branch.",
+  MergedBeforePost: "That pull request was merged before this bounty was posted.",
+  Rejected: "The funder already rejected this pull request for this bounty.",
+  WrongRequest: "This proof is about a different account or pull request.",
+  WrongAttestor: "This proof was not signed by Primus.",
+  BadData: "The proof's data is not in the expected form.",
+};
+
+export function explain(e: unknown): string {
+  if (e instanceof BaseError) {
+    const rev = e.walk((x) => x instanceof ContractFunctionRevertedError);
+    if (rev instanceof ContractFunctionRevertedError) {
+      const name = rev.data?.errorName ?? "";
+      return MESSAGES[name] ?? (name ? `Refused by the contract: ${name}.` : rev.shortMessage);
+    }
+    if (e.message.includes("User rejected") || e.message.includes("User denied")) return "You cancelled it in your wallet.";
+    if (e.message.includes("insufficient funds")) return "Your wallet needs a little tBNB for gas. The BNB Chain testnet faucet gives it free.";
+    if (e.message.includes("fetch") || e.message.includes("HTTP request failed")) {
+      return LIVE ? "Could not reach BNB Smart Chain testnet. Try again in a moment." : "The local chain is not running. Start it with the command in the README.";
+    }
+    return e.shortMessage;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Moves the local chain's clock forward. */
+export async function skip(seconds: number) {
+  if (LIVE) throw new Error("On testnet time is real.");
+  await pub.request({ method: "evm_increaseTime" as never, params: [seconds] as never });
+  await pub.request({ method: "evm_mine" as never, params: [] as never });
+}
+
+export const chainNow = async () => Number((await pub.getBlock()).timestamp);
+export const usd = (x: bigint) => Number(formatUnits(x, 18)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const toUnits = (s: string) => parseUnits(s || "0", 18);
+export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;

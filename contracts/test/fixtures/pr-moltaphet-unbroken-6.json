@@ -1,0 +1,49 @@
+{
+  "recipient": "0xA17CBCC5247856d538290DE3bf2016189dCef259",
+  "request": {
+    "url": "https://api.github.com/repos/moltaphet/unbroken/pulls/6",
+    "header": "",
+    "method": "GET",
+    "body": ""
+  },
+  "reponseResolve": [
+    {
+      "keyName": "merged",
+      "parseType": "",
+      "parsePath": "$.merged"
+    },
+    {
+      "keyName": "mergedAt",
+      "parseType": "",
+      "parsePath": "$.merged_at"
+    },
+    {
+      "keyName": "author",
+      "parseType": "",
+      "parsePath": "$.user.id"
+    },
+    {
+      "keyName": "repo",
+      "parseType": "",
+      "parsePath": "$.base.repo.full_name"
+    },
+    {
+      "keyName": "base",
+      "parseType": "",
+      "parsePath": "$.base.ref"
+    }
+  ],
+  "data": "{\"author\":\"205556403\",\"base\":\"main\",\"merged\":\"true\",\"mergedAt\":\"2026-12-20T20:10:55Z\",\"repo\":\"moltaphet/unbroken\"}",
+  "attConditions": "[{\"op\":\"REVEAL_STRING\",\"field\":\"$.merged\",\"reveal_id\":\"merged\"},{\"op\":\"REVEAL_STRING\",\"field\":\"$.merged_at\",\"reveal_id\":\"mergedAt\"},{\"op\":\"REVEAL_STRING\",\"field\":\"$.user.id\",\"reveal_id\":\"author\"},{\"op\":\"REVEAL_STRING\",\"field\":\"$.base.repo.full_name\",\"reveal_id\":\"repo\"},{\"op\":\"REVEAL_STRING\",\"field\":\"$.base.ref\",\"reveal_id\":\"base\"}]",
+  "timestamp": 1797801969545,
+  "additionParams": "{\"algorithmType\":\"proxytls\"}",
+  "attestors": [
+    {
+      "attestorAddr": "0x5ed3176045f68617b0958a61ac1868875c98c14d",
+      "url": "https://primuslabs.xyz"
+    }
+  ],
+  "signatures": [
+    "0x43ed05c5a1ad109a63ae8d5ec962ed37ea517ac237a2dfe5edd7d16432e9b5a44d6ebbf9d76eaf17660bb4997e62de18c42afb2c94adea72fe46fb7476279efc1b"
+  ]
+}
