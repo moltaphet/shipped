@@ -3,6 +3,8 @@
 Bounties on GitHub issues, paid on chain when the pull request is merged. Proofs come from
 GitHub's public API through Primus zkTLS, so no platform holds the money or decides who is paid.
 
+**Try it:** https://shipped-vert.vercel.app (BNB Smart Chain testnet, test dollars).
+
 1. **Post.** A funder locks test dollars on an issue in any public repository.
 2. **Link.** A developer puts their wallet address in their GitHub bio and submits a Primus proof
    of their profile. The contract checks that the bio contains the caller's address and records

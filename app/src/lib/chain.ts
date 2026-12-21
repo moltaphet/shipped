@@ -96,7 +96,17 @@ export async function send(actor: Actor, address: Address, contract: keyof typeo
     const w = actor.persona
       ? createWalletClient({ account: local[actor.persona], chain: CHAIN, transport: http(RPC) })
       : createWalletClient({ account: actor.address, chain: CHAIN, transport: custom(injected()!) });
-    const hash = await w.writeContract(request as never);
+    // A browser wallet gets gas, price and nonce from our RPC, so its own RPC only has to broadcast:
+    // the testnet RPCs wallets ship with often fail or hang on estimation.
+    const extra = actor.persona
+      ? {}
+      : {
+          gas: ((await pub.estimateContractGas(request as never)) * 13n) / 10n,
+          gasPrice: await pub.getGasPrice(),
+          nonce: await pub.getTransactionCount({ address: actor.address, blockTag: "pending" }),
+          type: "legacy" as const,
+        };
+    const hash = await w.writeContract({ ...(request as object), ...extra } as never);
     await pub.waitForTransactionReceipt({ hash });
     return hash;
   } catch (e) {
