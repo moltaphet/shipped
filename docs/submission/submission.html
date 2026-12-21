@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shipped — Primus Builder Submission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --paper: #f1f0f7; --raised: #fbfbfe; --ink: #1a1631; --ink-2: #4d4866; --mute: #8b87a0;
+    --rule: #dcd9e8; --merge: #6b3fd4; --merge-tint: rgba(107,63,212,.1); --open: #1d7a52;
+    --open-tint: rgba(29,122,82,.1); --reject: #b83228; --reject-tint: rgba(184,50,40,.09);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-variation-settings: "opsz" 14; color: var(--ink); background: #777; font-size: 10pt; line-height: 1.5; }
+  .page { width: 210mm; height: 297mm; background: var(--paper); margin: 0 auto 8mm; padding: 18mm 18mm 16mm 18mm; position: relative; overflow: hidden; break-after: page; display: flex; flex-direction: column; }
+  .page > * { flex-shrink: 0; }
+  @media print { body { background: none; } .page { margin: 0; } }
+  .folio { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--mute); }
+  .folio a { border: 0; }
+  h1 { font-variation-settings: "opsz" 96, "wdth" 75; font-weight: 800; font-size: 112pt; line-height: .86; letter-spacing: -.035em; word-spacing: .08em; }
+  h1 .dot { color: var(--merge); }
+  h2 { font-variation-settings: "opsz" 96, "wdth" 75; font-weight: 800; font-size: 34pt; line-height: .95; letter-spacing: -.025em; margin-bottom: 5mm; }
+  h3 { font-size: 11pt; font-weight: 700; margin: 4.5mm 0 1.5mm; }
+  p { max-width: 152mm; margin-bottom: 2.5mm; color: var(--ink-2); }
+  p.lead { font-size: 12.5pt; line-height: 1.45; color: var(--ink); max-width: 160mm; }
+  strong { color: var(--ink); font-weight: 650; }
+  a { color: inherit; text-decoration: none; border-bottom: .5pt solid currentColor; }
+  code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 7.8pt; }
+  .num { font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 2mm 0 3mm; }
+  th { text-align: left; font-weight: 650; color: var(--ink); border-bottom: 1.2pt solid var(--ink); padding: 1.6mm 2.5mm 1.4mm 0; }
+  td { border-bottom: .5pt solid var(--rule); padding: 1.7mm 2.5mm 1.7mm 0; vertical-align: top; color: var(--ink-2); }
+  td:first-child { color: var(--ink); }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 650; padding: .3mm 1.8mm; border-radius: 9pt; white-space: nowrap; }
+  .tag.ok { background: var(--open-tint); color: var(--open); }
+  .tag.merge { background: var(--merge-tint); color: var(--merge); }
+  .tag.no { background: var(--reject-tint); color: var(--reject); }
+  .panel { background: var(--raised); border: .5pt solid var(--rule); border-radius: 3mm; padding: 5mm 6mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  .grow { flex: 1 1 auto; }
+
+  /* The receipt: a Primus proof as the contract reads it. */
+  .receipt { background: var(--raised); border: .5pt solid var(--rule); border-radius: 3mm; padding: 5mm 6mm 4mm; box-shadow: 0 2mm 6mm rgba(26,22,49,.07); }
+  .receipt .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3mm; font-weight: 700; font-size: 10.5pt; }
+  .receipt dl { display: grid; grid-template-columns: 22mm 1fr; row-gap: 1.6mm; font-size: 8.6pt; }
+  .receipt dt { color: var(--mute); }
+  .receipt dd { font-family: "JetBrains Mono", monospace; font-size: 7.9pt; color: var(--ink); word-break: break-all; }
+  .receipt .foot { margin-top: 3mm; padding-top: 2.5mm; border-top: .5pt dashed var(--rule); font-size: 8pt; color: var(--ink-2); }
+
+  /* The branch: one git line that carries a bounty from post to payment. */
+  .branch { position: relative; padding-left: 15mm; }
+  .branch::before { content: ""; position: absolute; left: 4.2mm; top: 3mm; bottom: 3mm; width: 1.6pt; background: var(--rule); }
+  .branch .merged-line::before { content: ""; }
+  .step { position: relative; margin-bottom: 5.5mm; }
+  .step:last-child { margin-bottom: 0; }
+  .step .node { position: absolute; left: -15mm; top: .6mm; width: 8.4mm; height: 8.4mm; border-radius: 50%; border: 1.6pt solid var(--ink); background: var(--paper); display: grid; place-items: center; font-size: 8pt; font-weight: 700; }
+  .step.merge .node { border-color: var(--merge); background: var(--merge); color: #fff; }
+  .step.paid .node { border-color: var(--open); background: var(--open); color: #fff; }
+  .step.alt .node { border-color: var(--reject); color: var(--reject); border-style: dashed; }
+  .step h3 { margin: 0 0 .8mm; display: flex; gap: 2.5mm; align-items: baseline; }
+  .step h3 .who { font-size: 8pt; font-weight: 500; color: var(--mute); }
+  .step p { margin-bottom: 1mm; }
+  .step .when { font-family: "JetBrains Mono", monospace; font-size: 7.6pt; color: var(--mute); }
+  .step .tx { font-family: "JetBrains Mono", monospace; font-size: 7.4pt; color: var(--merge); }
+
+  /* Cover */
+  .cover { padding-top: 22mm; }
+  .cover .brand { display: flex; align-items: center; gap: 2.5mm; font-weight: 700; font-size: 13pt; margin-bottom: 34mm; }
+  .cover .sub { font-size: 13.5pt; line-height: 1.42; color: var(--ink); max-width: 128mm; margin: 9mm 0 0; }
+  .cover .receipt { margin-top: auto; }
+  .stamp { position: absolute; right: 18mm; top: 118mm; transform: rotate(-8deg); border: 2pt solid var(--open); color: var(--open); border-radius: 2mm; padding: 2mm 4mm 1.6mm; text-align: center; font-weight: 800; letter-spacing: .02em; }
+  .stamp b { display: block; font-size: 21pt; line-height: 1; font-variation-settings: "opsz" 96, "wdth" 75; }
+  .stamp span { font-size: 7.5pt; font-weight: 600; }
+
+  .shot { width: 100%; height: 92mm; object-fit: cover; object-position: top; border-radius: 2.5mm; border: .5pt solid var(--rule); box-shadow: 0 2mm 6mm rgba(26,22,49,.08); }
+  .kv { display: grid; grid-template-columns: 30mm 1fr; row-gap: 1.8mm; font-size: 9pt; }
+  .kv dt { color: var(--mute); }
+  .kv dd { color: var(--ink); }
+  ul.plain { list-style: none; }
+  ul.plain li { position: relative; padding-left: 5mm; margin-bottom: 2mm; color: var(--ink-2); max-width: 152mm; }
+  ul.plain li::before { content: ""; position: absolute; left: .5mm; top: 1.55mm; width: 2mm; height: 2mm; border-radius: 50%; border: 1.2pt solid var(--merge); }
+  .big { font-variation-settings: "opsz" 96, "wdth" 75; font-weight: 800; font-size: 22pt; line-height: 1; letter-spacing: -.02em; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="page cover">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="7" cy="5" r="3" fill="none" stroke="#1a1631" stroke-width="2"/><circle cx="7" cy="21" r="3" fill="#6b3fd4"/><circle cx="20" cy="11" r="3" fill="none" stroke="#1a1631" stroke-width="2"/><path d="M7 8v10M20 14c0 4-4 6-10.5 6.5" fill="none" stroke="#1a1631" stroke-width="2" stroke-linecap="round"/></svg>
+    Shipped
+  </div>
+  <h1>Paid on<br>merge<span class="dot">.</span></h1>
+  <p class="sub">Put money on a GitHub issue. When a pull request that fixes it is merged, the developer is paid on chain, from a Primus proof read straight off GitHub's API. No platform holds the money, and no one has to remember to pay.</p>
+  <div class="stamp"><b>250 tUSD</b><span>paid 21 Dec 2026, 17:35 UTC</span></div>
+
+  <div class="receipt">
+    <div class="head"><span>The proof that paid it</span><span class="tag merge">● merged</span></div>
+    <dl>
+      <dt>Request</dt><dd>GET https://api.github.com/repos/moltaphet/shipped/pulls/3</dd>
+      <dt>Revealed</dt><dd>{"author":"205556403","base":"main","merged":"true","mergedAt":"2026-12-21T16:57:42Z","repo":"moltaphet/shipped"}</dd>
+      <dt>Signed by</dt><dd>0x5Ed3176045F68617B0958a61ac1868875C98C14d · Primus production</dd>
+      <dt>Claim tx</dt><dd><a href="https://testnet.bscscan.com/tx/0xa27c870c251010b51de9efbcf1d8831160f6edfae2c29c3f13309cc9af1ab342">0xa27c870c…9af1ab342</a> · BNB Smart Chain testnet</dd>
+    </dl>
+    <div class="foot">Bounty 0 on issue <a href="https://github.com/moltaphet/shipped/issues/2">moltaphet/shipped#2</a>, claimed with this proof of <a href="https://github.com/moltaphet/shipped/pull/3">PR #3</a> and paid after a 15-minute review window.</div>
+  </div>
+  <div class="folio"><span>Shipped · Primus Builder submission · December 2026</span><a href="https://shipped-vert.vercel.app">shipped-vert.vercel.app</a></div>
+</section>
+
+<!-- 2 · The idea -->
+<section class="page">
+  <h2>The idea</h2>
+  <p class="lead">Open source bounties break at the last step. The work is merged, and then someone has to notice, decide and send the money. Platforms that solve this hold the funds and the decision. Shipped hands both to a contract, and lets GitHub itself be the witness.</p>
+
+  <div class="cols" style="margin-top:6mm">
+    <div>
+      <h3>What goes wrong today</h3>
+      <ul class="plain">
+        <li><strong>Custody.</strong> A bounty site holds the money until it decides to pay. The developer trusts the site, the funder trusts the site.</li>
+        <li><strong>Forgetting.</strong> Without a site, a maintainer promises a payment on an issue and pays when they remember, if they do.</li>
+        <li><strong>Proof by screenshot.</strong> "It was merged" is a link someone has to check by hand. Nothing on chain can read GitHub.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What Shipped does instead</h3>
+      <ul class="plain">
+        <li><strong>The contract holds the money</strong> from the moment the bounty is posted until it is paid or refunded.</li>
+        <li><strong>Primus reads GitHub.</strong> zkTLS attests to the exact API response for one pull request: merged, when, by whom, into which repository and branch.</li>
+        <li><strong>Payment is automatic.</strong> After a short review window with no objection from the funder, anyone can release it. No one has to remember.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:8mm">Why a merge is the right trigger</h3>
+  <p>Only a repository's maintainers can merge into its default branch. A merge is scarce, public and permanent, and GitHub's API states it plainly: <code>"merged": true</code> and a <code>merged_at</code> time. That is exactly the kind of fact zkTLS is good at carrying on chain: one HTTPS response from a server everyone already trusts for this question.</p>
+  <p>What a merge does not say is whether the pull request fixed <em>this</em> issue. Shipped does not pretend it does. The funder gets a review window to reject a claim that misses the point, and every rejection is public on chain.</p>
+
+  <div class="panel" style="margin-top:6mm">
+    <div class="cols" style="gap:6mm">
+      <div><div class="big">2</div><p style="margin:1mm 0 0">GitHub reads proven through Primus: a profile, to link a wallet, and a pull request, to claim.</p></div>
+      <div><div class="big">0</div><p style="margin:1mm 0 0">Accounts, platforms or servers that hold the money or decide who is paid.</p></div>
+    </div>
+  </div>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">2</span></div>
+</section>
+
+<!-- 3 · How a bounty runs -->
+<section class="page">
+  <h2>How a bounty runs</h2>
+  <p class="lead" style="margin-bottom:7mm">One bounty, from post to payment. Each node is one transaction; the purple one is the merge, which happens on GitHub, not on chain.</p>
+  <div class="branch">
+    <div class="step"><div class="node">1</div>
+      <h3>Post <span class="who">funder</span></h3>
+      <p>Locks tokens on an issue: repository, issue number, amount and a deadline. The contract stores the repository exactly as GitHub spells it, and its default branch. The deadline must leave room for at least two review windows.</p>
+    </div>
+    <div class="step"><div class="node">2</div>
+      <h3>Link <span class="who">developer, once</span></h3>
+      <p>Puts their wallet address anywhere in their GitHub bio and submits a Primus proof of <code>api.github.com/users/&lt;login&gt;</code>. The proof must be made for the caller, be under an hour old, and the bio must contain the caller's address. The contract records the numeric GitHub id, which never changes, not the login.</p>
+    </div>
+    <div class="step merge"><div class="node"><svg width="13" height="13" viewBox="0 0 26 26" aria-hidden="true"><circle cx="7" cy="5" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="7" cy="21" r="3" fill="#fff"/><circle cx="20" cy="11" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M7 8v10M20 14c0 4-4 6-10.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+      <h3>Merge <span class="who">maintainers, on GitHub</span></h3>
+      <p>The fix is merged into the bounty's branch. It must be merged after the bounty was posted: old merges cannot be pointed at new bounties.</p>
+    </div>
+    <div class="step"><div class="node">3</div>
+      <h3>Claim <span class="who">anyone</span></h3>
+      <p>Submits a Primus proof of <code>api.github.com/repos/&lt;repo&gt;/pulls/&lt;n&gt;</code>. The contract checks: merged, the right repository and branch, merged after posting, and an author with a linked wallet. Anyone may submit it, because the money can only go to the author's wallet.</p>
+    </div>
+    <div class="step alt"><div class="node">✕</div>
+      <h3>Reject <span class="who">funder, during the review window only</span></h3>
+      <p>If the merged PR does not fix the issue, the funder rejects it. The bounty reopens, and that PR can never claim it again. The funder can also approve and pay at once.</p>
+    </div>
+    <div class="step paid"><div class="node">✓</div>
+      <h3>Release <span class="who">anyone, after the review window</span></h3>
+      <p>Pays the author's wallet as linked at payment time. If nothing is claimed by the deadline, the funder takes the money back with refund.</p>
+    </div>
+  </div>
+  <table style="margin-top:7mm">
+    <tr><th>State</th><th>Reached by</th><th>Leaves by</th></tr>
+    <tr><td><span class="tag ok">Open</span></td><td>post, or a rejection</td><td>claim (before the deadline) · refund (after it)</td></tr>
+    <tr><td><span class="tag merge">Claimed</span></td><td>a valid merge proof</td><td>reject (in the window) · approve · release (after it)</td></tr>
+    <tr><td>Paid · Refunded</td><td>release or approve · refund</td><td>final</td></tr>
+  </table>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">3</span></div>
+</section>
+
+<!-- 4 · What Primus proves -->
+<section class="page">
+  <h2>What Primus proves</h2>
+  <p class="lead">Two plain GETs to GitHub's public API, attested by Primus's production attestor. The contract verifies each attestation itself; nothing off chain is trusted to read it.</p>
+
+  <table style="margin-top:5mm">
+    <tr><th style="width:22%">Proof</th><th style="width:40%">Request</th><th>Fields revealed (JSON path)</th></tr>
+    <tr><td>Link</td><td><code>GET /users/&lt;login&gt;</code></td><td><code>login</code> $.login · <code>id</code> $.id · <code>bio</code> $.bio</td></tr>
+    <tr><td>Claim</td><td><code>GET /repos/&lt;owner&gt;/&lt;name&gt;/pulls/&lt;n&gt;</code></td><td><code>merged</code> $.merged · <code>mergedAt</code> $.merged_at · <code>author</code> $.user.id · <code>repo</code> $.base.repo.full_name · <code>base</code> $.base.ref</td></tr>
+  </table>
+
+  <h3>What the contract checks on every proof</h3>
+  <table>
+    <tr><th style="width:34%">Check</th><th>Why it matters</th></tr>
+    <tr><td>Signature recovers to the Primus attestor</td><td>Only Primus can vouch for the response. Low-s signatures only, so a proof has one valid form.</td></tr>
+    <tr><td>URL rebuilt by the contract</td><td>The contract writes <code>https://api.github.com/repos/</code> + the bounty's repository + <code>/pulls/</code> + the PR number and requires an exact match. A proof can only speak for the pull request it names.</td></tr>
+    <tr><td>Method GET, empty body and headers</td><td>No request shaping: the proof is of the plain public response.</td></tr>
+    <tr><td>Exact reveal conditions and JSON paths</td><td>Each field is revealed whole, from a fixed path. A proof built with other paths or partial reveals is refused.</td></tr>
+    <tr><td>Strict parse of the revealed data</td><td>A flat, string-only JSON parser, so no value can smuggle in another key. ISO times are parsed on chain.</td></tr>
+    <tr><td>Recipient = caller (link only)</td><td>Someone else's link proof cannot be replayed from another wallet.</td></tr>
+  </table>
+
+  <h3>Why GitHub ids, not logins</h3>
+  <p>Logins can be renamed and reused. The numeric id <code>$.user.id</code> cannot. Shipped links and pays by id, so renaming an account never redirects a payment, and a new owner of an old login inherits nothing.</p>
+
+  <div class="receipt" style="margin-top:auto">
+    <div class="head"><span>The real link proof, from the testnet run</span><span class="tag ok">● linked</span></div>
+    <dl>
+      <dt>Request</dt><dd>GET https://api.github.com/users/moltaphet</dd>
+      <dt>Revealed</dt><dd>login "moltaphet" · id "205556403" · bio containing 0xa17cbcc5…dcef259</dd>
+      <dt>Signed by</dt><dd>0x5Ed3176045F68617B0958a61ac1868875C98C14d · Primus production</dd>
+      <dt>Link tx</dt><dd><a href="https://testnet.bscscan.com/tx/0x95ac6bcae1a29044eb74c5364e49660a379bec16deb5bffc88002a424aacb21f">0x95ac6bca…aacb21f</a> · 369,345 gas</dd>
+    </dl>
+  </div>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">4</span></div>
+</section>
+
+<!-- 5 · Evidence: the run -->
+<section class="page">
+  <h2>A real bounty, end to end</h2>
+  <p class="lead" style="margin-bottom:7mm">On 21 December 2026 a bounty went through every step on BNB Smart Chain testnet, from a browser wallet, with real Primus proofs of real GitHub data. Every line below links to its transaction.</p>
+  <div class="branch">
+    <div class="step"><div class="node">1</div>
+      <h3>Linked moltaphet → 0xA17C…f259 <span class="who">16:54:15 UTC</span></h3>
+      <p>Profile proof of <code>users/moltaphet</code>; the bio carried the wallet address.</p>
+      <div class="tx"><a href="https://testnet.bscscan.com/tx/0x95ac6bcae1a29044eb74c5364e49660a379bec16deb5bffc88002a424aacb21f">0x95ac6bcae1a29044eb74c5364e49660a379bec16deb5bffc88002a424aacb21f</a> · 369,345 gas</div>
+    </div>
+    <div class="step"><div class="node">2</div>
+      <h3>Posted 250 tUSD on moltaphet/shipped#2 <span class="who">16:56:22 UTC</span></h3>
+      <p>Issue: "README does not link the live site". Branch <code>main</code>, open for 30 days.</p>
+      <div class="tx"><a href="https://testnet.bscscan.com/tx/0xbe7df0c3bd528a3b039cb62f42ff3394b99e5034c70b07f4818c5b794ca2d1f0">0xbe7df0c3bd528a3b039cb62f42ff3394b99e5034c70b07f4818c5b794ca2d1f0</a> · 172,647 gas</div>
+    </div>
+    <div class="step merge"><div class="node"><svg width="13" height="13" viewBox="0 0 26 26" aria-hidden="true"><circle cx="7" cy="5" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="7" cy="21" r="3" fill="#fff"/><circle cx="20" cy="11" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M7 8v10M20 14c0 4-4 6-10.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+      <h3>PR #3 merged into main <span class="who">16:57:42 UTC, 80 seconds after posting</span></h3>
+      <p><a href="https://github.com/moltaphet/shipped/pull/3">moltaphet/shipped#3</a> added the link and closed the issue.</p>
+    </div>
+    <div class="step"><div class="node">3</div>
+      <h3>Claimed with a proof of pulls/3 <span class="who">17:05:14 UTC</span></h3>
+      <p>Proof made at 17:03:25. Revealed merged "true", mergedAt 16:57:42Z, author 205556403, repo moltaphet/shipped, base main.</p>
+      <div class="tx"><a href="https://testnet.bscscan.com/tx/0xa27c870c251010b51de9efbcf1d8831160f6edfae2c29c3f13309cc9af1ab342">0xa27c870c251010b51de9efbcf1d8831160f6edfae2c29c3f13309cc9af1ab342</a> · 210,728 gas</div>
+    </div>
+    <div class="step paid"><div class="node">✓</div>
+      <h3>Released 250 tUSD to 0xA17C…f259 <span class="who">17:35:46 UTC</span></h3>
+      <p>After the 15-minute review window, with no rejection. The contract's balance went back to zero.</p>
+      <div class="tx"><a href="https://testnet.bscscan.com/tx/0xf93b8d982053d769425c32e1c02f8ab2ebe7d671827342b85112c2db1bc83b62">0xf93b8d982053d769425c32e1c02f8ab2ebe7d671827342b85112c2db1bc83b62</a> · 49,316 gas</div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:12mm">
+    <h3 style="margin-top:0">In the test suite too</h3>
+    <p style="margin:0">A real Primus attestation of <code>moltaphet/unbroken</code> PR #6 is a fixture in <code>contracts/test</code> and drives a full claim and payment. <strong>32 Foundry tests pass</strong>, including fuzzed ISO-time parsing, the JSON parser, linking replay and freshness, every claim refusal, the review window and refunds.</p>
+  </div>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">5</span></div>
+</section>
+
+<!-- 6 · Live -->
+<section class="page">
+  <h2>Live on BNB Chain testnet</h2>
+  <img class="shot" src="site.png" alt="The Shipped site: headline Paid on merge, a real merge proof, and the four steps">
+  <div class="cols" style="margin-top:6mm; font-size:9pt">
+    <div>
+      <h3 style="margin-top:0">Contracts</h3>
+      <dl class="kv">
+        <dt>Shipped</dt><dd><a class="mono" href="https://testnet.bscscan.com/address/0x2a5801bb0272aa0233fb9b3138bd8104437a4152">0x2a5801bb0272aa0233fb9b3138bd8104437a4152</a></dd>
+        <dt>tUSD</dt><dd><a class="mono" href="https://testnet.bscscan.com/address/0xfba5684b88117ed9b01e18f58fcfdb5870d94742">0xfba5684b88117ed9b01e18f58fcfdb5870d94742</a></dd>
+        <dt>Attestor</dt><dd><span class="mono">0x5Ed3176045F68617B0958a61ac1868875C98C14d</span></dd>
+        <dt>Review window</dt><dd>15 minutes on testnet, so a whole bounty fits in a demo. Days in practice.</dd>
+      </dl>
+    </div>
+    <div>
+      <h3 style="margin-top:0">How it runs</h3>
+      <ul class="plain">
+        <li>A <strong>Vite and React</strong> site on Vercel, with viem and the visitor's own wallet.</li>
+        <li>One <strong>serverless function</strong> holds the Primus app secret and makes proofs. It names the recipient wallet in each proof and pins Primus's production endpoints.</li>
+        <li>Deployed from a <strong>browser wallet</strong>: no private key was typed anywhere. The deploy page read the settings back from chain before saving the addresses.</li>
+        <li>The deployed runtime has no local shortcut: the test-only <code>setLink</code> selector is absent from its code.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>What the live run taught us</h3>
+  <p>The first wallet transactions never reached the chain. The wallet was estimating gas through a free public testnet RPC that timed out, and showed nothing. Shipped now sets gas, price and nonce from its own RPC, tells the person when it is waiting for their wallet, and explains a wallet RPC failure instead of calling it a cancel.</p>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">6</span></div>
+</section>
+
+<!-- 7 · Attacks -->
+<section class="page">
+  <h2>Attacks and defences</h2>
+  <p class="lead" style="margin-bottom:4mm">What someone could try, and what stops it.</p>
+  <table>
+    <tr><th style="width:30%">Attack</th><th style="width:52%">Defence</th><th>Result</th></tr>
+    <tr><td>Claim with a PR from another repository</td><td>The contract builds the URL from the bounty's own repository, and checks the revealed <code>base.repo.full_name</code>.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Claim with an old merge</td><td><code>merged_at</code> must be at or after the bounty's posting time.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Merge into a side branch</td><td><code>base.ref</code> must equal the bounty's branch, the default branch when posted.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Steal a claim by submitting it first</td><td>Anyone may submit, but payment goes only to the PR author's linked wallet.</td><td><span class="tag ok">no gain</span></td></tr>
+    <tr><td>Link someone else's GitHub</td><td>Their bio must contain your address, and the proof must name you as recipient.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Replay an old link proof</td><td>Under an hour old, and newer than the current link for that id.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Rename an account to inherit payments</td><td>Links and payments use the numeric GitHub id, which renames do not change.</td><td><span class="tag ok">no gain</span></td></tr>
+    <tr><td>Forge or edit a proof</td><td>The Primus signature covers request, conditions, data and time; the reveal paths and conditions must match exactly.</td><td><span class="tag ok">refused</span></td></tr>
+    <tr><td>Merge a token PR to drain a bounty</td><td>Needs maintainer rights. The funder rejects it in the review window, and that PR is barred for good.</td><td><span class="tag merge">funder decides</span></td></tr>
+    <tr><td>Funder rejects every real fix, then refunds</td><td>Possible after the deadline. Every rejection is public and tied to the funder's address, so it costs reputation.</td><td><span class="tag no">open</span></td></tr>
+    <tr><td>Funder never shows up</td><td>Release needs no one: anyone can pay out after the window.</td><td><span class="tag ok">paid anyway</span></td></tr>
+  </table>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">7</span></div>
+</section>
+
+<!-- 8 · Limits and feedback -->
+<section class="page">
+  <h2>What is not proven, and feedback for Primus</h2>
+  <h3>Limits, stated plainly</h3>
+  <ul class="plain">
+    <li><strong>That the PR fixes the issue.</strong> GitHub's API does not say. The review window and public rejections carry this, which leaves the bad-faith-funder case open.</li>
+    <li><strong>One attestor.</strong> Shipped trusts Primus's production key. A threshold of attestors would remove that single point.</li>
+    <li><strong>GitHub's rate limit.</strong> Unauthenticated calls get 60 an hour per IP, and proofs leave from Primus's side. Heavy use would hit it; the proof service also allows one proof per 20 seconds.</li>
+    <li><strong>Test dollars, not audited.</strong> The token is an open-mint testnet token. The contracts have tests, not an audit.</li>
+  </ul>
+
+  <h3 style="margin-top:7mm">Feedback for Primus, from building this</h3>
+  <table>
+    <tr><th style="width:36%">What we hit</th><th>Suggestion</th></tr>
+    <tr><td>Lichess failed with <code>tls12_check_peer_sigalg: wrong curve</code>: its certificate uses P-384.</td><td>Support P-384, or name the unsupported curve in the error so builders can rule a source out in minutes.</td></tr>
+    <tr><td>GitHub and Chess.com refuse requests without a <code>User-Agent</code>; the attested header then records as <code>""</code>.</td><td>Document how request headers appear in the attestation, and which headers are added for you.</td></tr>
+    <tr><td>Revealed <code>data</code> comes back with keys in alphabetical order, not request order.</td><td>Say so in the docs. On-chain parsers otherwise assume the order they asked for.</td></tr>
+    <tr><td>The SDK could fall back to non-production endpoints.</td><td>One documented switch for production, so verifiers know which attestor key to trust.</td></tr>
+    <tr><td>Cloudflare-protected pages (www.chess.com) return 403 to the attestor.</td><td>A list of known-blocked hosts would save builders a day.</td></tr>
+    <tr><td>Rate limits are per attestor IP, shared by every app.</td><td>Let apps attest authenticated requests without revealing the token, or give guidance on spreading load.</td></tr>
+  </table>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">8</span></div>
+</section>
+
+<!-- 9 · Try it -->
+<section class="page">
+  <h2>Try it</h2>
+  <p class="lead">Ten minutes and a wallet with a little free tBNB.</p>
+  <div class="branch" style="margin-top:7mm">
+    <div class="step"><div class="node">1</div><h3>Open the site and connect a wallet</h3><p><a href="https://shipped-vert.vercel.app">shipped-vert.vercel.app</a> adds BNB Smart Chain testnet if your wallet lacks it. Get 1,000 test dollars with one click.</p></div>
+    <div class="step"><div class="node">2</div><h3>Post a bounty</h3><p>Paste any open issue in a public repository you can merge into. Two transactions: allow, then lock.</p></div>
+    <div class="step"><div class="node">3</div><h3>Link your GitHub</h3><p>Put your wallet address in your GitHub bio, then Prove and link. You can remove it from your bio afterwards.</p></div>
+    <div class="step merge"><div class="node"><svg width="13" height="13" viewBox="0 0 26 26" aria-hidden="true"><circle cx="7" cy="5" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="7" cy="21" r="3" fill="#fff"/><circle cx="20" cy="11" r="3" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M7 8v10M20 14c0 4-4 6-10.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div><h3>Merge a fix</h3><p>Open a pull request that fixes the issue and merge it into the default branch.</p></div>
+    <div class="step paid"><div class="node">✓</div><h3>Claim, wait 15 minutes, release</h3><p>Enter the PR number, Prove and claim. After the window, Release payment.</p></div>
+  </div>
+
+  <div class="panel" style="margin-top:auto">
+    <dl class="kv">
+      <dt>Site</dt><dd><a href="https://shipped-vert.vercel.app">https://shipped-vert.vercel.app</a></dd>
+      <dt>Code</dt><dd><a href="https://github.com/moltaphet/shipped">https://github.com/moltaphet/shipped</a> · MIT</dd>
+      <dt>Paid bounty</dt><dd><a href="https://github.com/moltaphet/shipped/issues/2">moltaphet/shipped#2</a>, fixed by <a href="https://github.com/moltaphet/shipped/pull/3">#3</a></dd>
+      <dt>Contract</dt><dd><a class="mono" href="https://testnet.bscscan.com/address/0x2a5801bb0272aa0233fb9b3138bd8104437a4152">0x2a5801bb0272aa0233fb9b3138bd8104437a4152</a></dd>
+      <dt>Run locally</dt><dd><code>forge test</code> in <code>contracts</code>, then <code>npm run dev</code> in <code>app</code> against anvil; the README has the commands.</dd>
+    </dl>
+  </div>
+  <div class="folio"><span>Shipped · Primus Builder submission</span><span class="num">9</span></div>
+</section>
+
+</body>
+</html>
