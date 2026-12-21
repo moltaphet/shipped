@@ -72,17 +72,17 @@ function Detail({ b, snap, actor, dep, refresh, issue }: Props & { b: Bounty; is
   const now = snap.now;
 
   const claim = () =>
-    task.run("Asking Primus to prove the pull request from GitHub. This takes about 15 seconds…", async () => {
+    task.run("Asking Primus to prove the pull request from GitHub. This takes about 15 seconds…", async (say) => {
       const n = Number(pr);
       const att = await provePull(b.repo, n, actor!.address);
       setProof(revealed(att));
-      await send(actor!, dep.shipped, "Shipped", "claim", [BigInt(b.id), BigInt(n), att]);
+      await send(actor!, dep.shipped, "Shipped", "claim", [BigInt(b.id), BigInt(n), att], say);
       await refresh();
       return `Claimed with pull request #${n}. The funder has ${timeLeft(snap.review)} to object.`;
     });
   const act = (fn: string, label: string, done: string) => () =>
-    task.run(label, async () => {
-      await send(actor!, dep.shipped, "Shipped", fn, [BigInt(b.id)]);
+    task.run(label, async (say) => {
+      await send(actor!, dep.shipped, "Shipped", fn, [BigInt(b.id)], say);
       await refresh();
       return done;
     });

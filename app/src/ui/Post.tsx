@@ -28,15 +28,17 @@ export function Post({ dep, snap, actor, refresh }: Props) {
   const ok = t && issueNo > 0 && value > 0n && Number(days) >= minDays && value <= snap.balance;
 
   const post = () =>
-    task.run("Checking the issue on GitHub…", async () => {
+    task.run("Checking the issue on GitHub…", async (say) => {
       const r = await repoInfo(t!.repo);
       const i = await issueInfo(r.fullName, issueNo);
       if (i.state !== "open") throw new Error(`Issue #${issueNo} in ${r.fullName} is ${i.state}. Pick an open issue.`);
       const allowance = (await pub.readContract({ address: dep.token, abi: abi.DemoToken as never, functionName: "allowance" as never, args: [actor.address, dep.shipped] as never })) as bigint;
-      if (allowance < value) await send(actor, dep.token, "DemoToken", "approve", [dep.shipped, value]);
+      if (allowance < value) await send(actor, dep.token, "DemoToken", "approve", [dep.shipped, value], (m) => say(`Step 1 of 2, allow Shipped to hold ${usd(value)} tUSD. ${m}`));
       const deadline = BigInt(snap.now + Number(days) * 86400);
       // Stored exactly as GitHub spells the repository, and its default branch.
-      await send(actor, dep.shipped, "Shipped", "post", [r.fullName, r.defaultBranch, BigInt(issueNo), value, deadline]);
+      await send(actor, dep.shipped, "Shipped", "post", [r.fullName, r.defaultBranch, BigInt(issueNo), value, deadline], (m) =>
+        say(allowance < value ? `Step 2 of 2, lock the bounty. ${m}` : m),
+      );
       await refresh();
       setTarget("");
       setIssue("");
