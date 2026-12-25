@@ -48,8 +48,10 @@ export function App() {
 
   useEffect(() => {
     refresh();
-    const t = setInterval(refresh, LIVE ? 10_000 : 3000);
-    return () => clearInterval(t);
+    const look = () => { if (!document.hidden) refresh(); };
+    const t = setInterval(look, LIVE ? 10_000 : 3000);
+    document.addEventListener("visibilitychange", look);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", look); };
   }, [refresh]);
 
   const choose = (p: Persona) => setActor({ address: localAddress(p), persona: p });
