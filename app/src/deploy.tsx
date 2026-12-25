@@ -10,7 +10,7 @@ import "./styles.css";
 
 const PRIMUS: Address = "0x5Ed3176045F68617B0958a61ac1868875C98C14d";
 const REVIEW = 900; // 15 minutes on testnet, so a visitor can see a whole bounty through
-const RPC = "https://bsc-testnet.nodereal.io/v1/e9a36765eb8a40b9bd12e680a1fd2bc5";
+const RPC = "https://97.rpc.thirdweb.com";
 const abi = abis as unknown as Record<string, readonly unknown[]>;
 const found = import.meta.glob<{ default: Record<string, Hex> }>("./bytecode.json", { eager: true });
 const bytecode: Record<string, Hex> = Object.values(found)[0]?.default ?? {};
